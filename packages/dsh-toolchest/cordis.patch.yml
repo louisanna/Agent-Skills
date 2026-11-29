@@ -1,0 +1,6 @@
+# 工具管家（dsh-toolchest）：一个 host 行 + 一个 client 半区（由 package.json 的 dsh.client 发现）。
+- insert:
+    - id: toolchest
+      name: '@local/dsh-toolchest'
+      config:
+        dataDir: 'C:\Users\louis\Documents\dsh-workspace\tools'

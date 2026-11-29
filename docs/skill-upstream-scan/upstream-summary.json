@@ -1,0 +1,201 @@
+[
+  {
+    "name": "vector-xposed-module-skill",
+    "repos": [
+      "JingMatrix/Vector",
+      "KingFalse/vector-xposed-module-skill",
+      "LSPosed/LSPosed",
+      "gradle/gradle",
+      "libxposed/api"
+    ],
+    "ctx": 0,
+    "chars": 279122
+  },
+  {
+    "name": "android-reverse-engineering",
+    "repos": [
+      "JetBrains/fernflower",
+      "ThexXTURBOXx/dex2jar",
+      "Vineflower/vineflower",
+      "skylot/jadx"
+    ],
+    "ctx": 0,
+    "chars": 152853
+  },
+  {
+    "name": "system-cleanup",
+    "repos": [
+      "zl2237/system-cleanup"
+    ],
+    "ctx": 0,
+    "chars": 31022
+  },
+  {
+    "name": "cross-harness-interface-shim-registry",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4710
+  },
+  {
+    "name": "dsh-artifact-claim-verification",
+    "repos": [],
+    "ctx": 0,
+    "chars": 5133
+  },
+  {
+    "name": "dsh-core-mechanism-liveness-verify",
+    "repos": [],
+    "ctx": 0,
+    "chars": 4812
+  },
+  {
+    "name": "dsh-doc-claim-closure-review",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4530
+  },
+  {
+    "name": "dsh-handoff-auto-trigger-forensics",
+    "repos": [],
+    "ctx": 1,
+    "chars": 3902
+  },
+  {
+    "name": "dsh-handoff-seed-completeness-forensics",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4417
+  },
+  {
+    "name": "dsh-host-build-restart-verify",
+    "repos": [],
+    "ctx": 1,
+    "chars": 8017
+  },
+  {
+    "name": "dsh-memory-budget-fit-offline-verify",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4766
+  },
+  {
+    "name": "dsh-memory-doc-loss-repair",
+    "repos": [],
+    "ctx": 1,
+    "chars": 5659
+  },
+  {
+    "name": "dsh-memory-four-section-migration",
+    "repos": [],
+    "ctx": 0,
+    "chars": 6175
+  },
+  {
+    "name": "dsh-nix-desktop-launcher-artifact-verify",
+    "repos": [],
+    "ctx": 0,
+    "chars": 2209
+  },
+  {
+    "name": "dsh-plugin-mutation-round",
+    "repos": [],
+    "ctx": 1,
+    "chars": 3916
+  },
+  {
+    "name": "dsh-plugin-review-fix-batch",
+    "repos": [],
+    "ctx": 1,
+    "chars": 5683
+  },
+  {
+    "name": "dsh-post-restart-acceptance-probe",
+    "repos": [],
+    "ctx": 1,
+    "chars": 6452
+  },
+  {
+    "name": "dsh-project-context-concurrent-writer-guard",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4085
+  },
+  {
+    "name": "dsh-project-context-pre-restart-turn",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4530
+  },
+  {
+    "name": "dsh-project-context-release",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4792
+  },
+  {
+    "name": "dsh-project-memory-cap-guard",
+    "repos": [],
+    "ctx": 1,
+    "chars": 8796
+  },
+  {
+    "name": "dsh-runtime-line-delta-audit",
+    "repos": [],
+    "ctx": 0,
+    "chars": 6655
+  },
+  {
+    "name": "dsh-session-index-adoption-audit",
+    "repos": [],
+    "ctx": 1,
+    "chars": 4089
+  },
+  {
+    "name": "dsh-session-log-user-correction-recovery",
+    "repos": [],
+    "ctx": 0,
+    "chars": 8209
+  },
+  {
+    "name": "dsh-session-store-maintenance",
+    "repos": [],
+    "ctx": 1,
+    "chars": 5360
+  },
+  {
+    "name": "dsh-skill-corpus-consolidation",
+    "repos": [],
+    "ctx": 1,
+    "chars": 3048
+  },
+  {
+    "name": "dsh-teammate-run-guard",
+    "repos": [],
+    "ctx": 1,
+    "chars": 2648
+  },
+  {
+    "name": "dsh-version-upgrade-compat-probe",
+    "repos": [],
+    "ctx": 0,
+    "chars": 3886
+  },
+  {
+    "name": "pi-to-dsh-feature-port",
+    "repos": [],
+    "ctx": 1,
+    "chars": 5310
+  },
+  {
+    "name": "pi-upstream-triage-pass",
+    "repos": [],
+    "ctx": 1,
+    "chars": 5269
+  },
+  {
+    "name": "upstream-source-ground-truth-verify",
+    "repos": [],
+    "ctx": 1,
+    "chars": 2363
+  }
+]

@@ -1,0 +1,388 @@
+[
+  {
+    "name": "vector-xposed-module-skill",
+    "files": 33,
+    "chars": 279122,
+    "repos": [
+      "JingMatrix/Vector",
+      "KingFalse/vector-xposed-module-skill",
+      "LSPosed/LSPosed",
+      "gradle/gradle",
+      "libxposed/api"
+    ],
+    "urls": 10,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "android-reverse-engineering",
+    "files": 19,
+    "chars": 152853,
+    "repos": [
+      "JetBrains/fernflower",
+      "ThexXTURBOXx/dex2jar",
+      "Vineflower/vineflower",
+      "skylot/jadx"
+    ],
+    "urls": 25,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name",
+      "trigger"
+    ]
+  },
+  {
+    "name": "system-cleanup",
+    "files": 8,
+    "chars": 31022,
+    "repos": [
+      "zl2237/system-cleanup"
+    ],
+    "urls": 1,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "cross-harness-interface-shim-registry",
+    "files": 1,
+    "chars": 4710,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-artifact-claim-verification",
+    "files": 1,
+    "chars": 5133,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-core-mechanism-liveness-verify",
+    "files": 1,
+    "chars": 4812,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-doc-claim-closure-review",
+    "files": 1,
+    "chars": 4530,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-handoff-auto-trigger-forensics",
+    "files": 1,
+    "chars": 3902,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-handoff-seed-completeness-forensics",
+    "files": 1,
+    "chars": 4417,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-host-build-restart-verify",
+    "files": 1,
+    "chars": 8017,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-memory-budget-fit-offline-verify",
+    "files": 1,
+    "chars": 4766,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-memory-doc-loss-repair",
+    "files": 1,
+    "chars": 5659,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-memory-four-section-migration",
+    "files": 1,
+    "chars": 6175,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-nix-desktop-launcher-artifact-verify",
+    "files": 1,
+    "chars": 2209,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-plugin-mutation-round",
+    "files": 1,
+    "chars": 3916,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-plugin-review-fix-batch",
+    "files": 1,
+    "chars": 5683,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-post-restart-acceptance-probe",
+    "files": 1,
+    "chars": 6452,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-project-context-concurrent-writer-guard",
+    "files": 1,
+    "chars": 4085,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-project-context-pre-restart-turn",
+    "files": 1,
+    "chars": 4530,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-project-context-release",
+    "files": 1,
+    "chars": 4792,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-project-memory-cap-guard",
+    "files": 1,
+    "chars": 8796,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-runtime-line-delta-audit",
+    "files": 1,
+    "chars": 6655,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-session-index-adoption-audit",
+    "files": 1,
+    "chars": 4089,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-session-log-user-correction-recovery",
+    "files": 1,
+    "chars": 8209,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-session-store-maintenance",
+    "files": 1,
+    "chars": 5360,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-skill-corpus-consolidation",
+    "files": 1,
+    "chars": 3048,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-teammate-run-guard",
+    "files": 1,
+    "chars": 2648,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "dsh-version-upgrade-compat-probe",
+    "files": 1,
+    "chars": 3886,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 0,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "pi-to-dsh-feature-port",
+    "files": 1,
+    "chars": 5310,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "pi-upstream-triage-pass",
+    "files": 1,
+    "chars": 5269,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  },
+  {
+    "name": "upstream-source-ground-truth-verify",
+    "files": 1,
+    "chars": 2363,
+    "repos": [],
+    "urls": 0,
+    "mentionsProjectContext": 1,
+    "frontmatterKeys": [
+      "description",
+      "name"
+    ]
+  }
+]
