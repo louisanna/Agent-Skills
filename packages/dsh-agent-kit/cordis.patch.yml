@@ -1,9 +1,11 @@
-# Session-level agent preset `path-keeper` (display name 目录纪律管家).
-#
-# Baseline: the shipped `standard` preset, copied and pruned. This patch only
-# INSERTS a new declaration row; it never overrides `preset-standard`, so the
-# built-in preset stays byte-for-byte unchanged.
+# dsh-agent-kit：一个 bundle 里同时携带
+#   ① 工具管家（host 行 + client 半区，由 package.json 的 dsh.client 发现）
+#   ② 「目录纪律管家」会话级 agent preset（只 insert，不覆盖内置 preset-standard）
 - insert:
+    - id: toolchest
+      name: '@local/dsh-agent-kit'
+      config:
+        dataDir: 'C:\Users\louis\Documents\dsh-workspace\tools'
     - id: preset-path-keeper
       name: '@deepseek-ai/dsh-agent-preset'
       config:

@@ -30,6 +30,26 @@ export const name = 'toolchest'
 // apply() 里通过 inject(['tokenMeter']) 抓到宿主的估计器，供工具/HTTP 两侧共用。
 let tokenMeterRef
 
+/**
+ * 面板用的进度状态：长操作（批量导入 / 全部更新 / 迁移 / 备份 / 扫描）执行期间由
+ * handler 更新，浏览器轮询 `?action=progress` 读取并渲染进度条。
+ */
+let opState = { active: false, kind: '', label: '', done: 0, total: 0, current: '', startedAt: 0, endedAt: 0, error: '' }
+
+function beginOp(kind, label, total = 0) {
+  opState = { active: true, kind, label, done: 0, total, current: '', startedAt: Date.now(), endedAt: 0, error: '' }
+}
+
+function tickOp(current = '', step = 1) {
+  if (!opState.active) return
+  opState.done += step
+  if (current !== '') opState.current = String(current)
+}
+
+function endOp(error = '') {
+  opState = { ...opState, active: false, endedAt: Date.now(), error: String(error ?? '') }
+}
+
 export const inject = ['tools', 'systemPrompt']
 
 const TOOLCHAINS_FILE = 'toolchains.json'
@@ -254,14 +274,15 @@ function buildTool(ctx, getConfig, mcp, refreshCatalog) {
   return defineTool({
     name: 'toolchest',
     description:
-      '工具管家：列出/加载本机工具（skills、工具链、MCP）。skills 默认不在工具列表里，先 action=list 看清单，再 action=load 取正文；工具链用 action=load 生成激活命令；MCP 用 action=load 把服务工具注入当前会话、action=unload 撤掉；action=scan 扫描配置的根目录，action=add 登记单个目录，action=adopt 把 DSH 技能目录（$DSH_HOME/skills、~/.agents/skills）里已有的 skill 收编进库。',
+      '工具管家：列出/加载本机工具（skills、工具链、MCP）。skills 默认不在工具列表里，先 action=list 看清单，再 action=load 取正文；工具链用 action=load 生成激活命令；MCP 用 action=load 把服务工具注入当前会话、action=unload 撤掉；action=scan 扫描配置的根目录，action=add 登记单个目录，action=adopt 把 DSH 技能目录（$DSH_HOME/skills、~/.agents/skills）里已有的 skill 收编进库；action=backup 把库或指定路径备份到统一备份目录（可在工具管家设置里改）。',
     parameters: {
       action: { type: 'string', required: true, enum: ['status', 'list', 'scan', 'add', 'adopt', 'load', 'unload', 'backup'] },
       ids: { type: 'array', items: { type: 'string' }, description: '目标 id，如 skill:<名字>、toolchain:<id>' },
       id: { type: 'string', description: '单个 id（等价于 ids 只有一项）' },
       path: { type: 'string', description: 'action=add 时要登记的目录' },
       label: { type: 'string', description: 'action=backup 时的备份标签（留空用 backup）' },
-      paths: { type: 'array', items: { type: 'string' }, description: 'action=backup 要备份的绝对路径；留空则备份整个库目录' },
+      paths: { type: 'array', items: { type: 'string' }, description: 'action=backup 要备份的绝对路径；留空默认备份库的元数据与 skills' },
+      full: { type: 'boolean', description: 'action=backup 时连工具链等大目录一起备份（可能上 GB）' },
     },
     output: {
       schema: {
@@ -563,6 +584,9 @@ function apiHandler(ctx, getConfig, mcp, refreshCatalog) {
           })),
         })
       }
+      if (action === 'progress') {
+        return json(opState)
+      }
       if (action === 'setEnabled') {
         const kind = String(url.searchParams.get('kind') ?? '')
         const id = String(url.searchParams.get('id') ?? '')
@@ -608,21 +632,27 @@ function apiHandler(ctx, getConfig, mcp, refreshCatalog) {
         }
         const imported = []
         const failed = []
-        for (const child of children) {
-          if (!child.isDirectory()) continue
-          try {
-            const text = await readFile(join(root, child.name, 'SKILL.md'), 'utf8')
-            const name = await storeSkillText(dataDir, {
-              text,
-              fallbackName: child.name,
-              url: upstream === '' ? undefined : upstream,
-              kind: upstream === '' ? undefined : 'git',
-              source: 'import',
-            })
-            imported.push(name)
-          } catch (error) {
-            if (!String(error).includes('ENOENT')) failed.push({ name: child.name, error: String(error) })
+        const dirs = children.filter(child => child.isDirectory())
+        beginOp('import-many', `导入 ${dirs.length} 个技能`, dirs.length)
+        try {
+          for (const child of dirs) {
+            tickOp(child.name)
+            try {
+              const text = await readFile(join(root, child.name, 'SKILL.md'), 'utf8')
+              const name = await storeSkillText(dataDir, {
+                text,
+                fallbackName: child.name,
+                url: upstream === '' ? undefined : upstream,
+                kind: upstream === '' ? undefined : 'git',
+                source: 'import',
+              })
+              imported.push(name)
+            } catch (error) {
+              if (!String(error).includes('ENOENT')) failed.push({ name: child.name, error: String(error) })
+            }
           }
+        } finally {
+          endOp()
         }
         refreshCatalog()
         return json({ ok: true, imported, failed })
@@ -717,6 +747,22 @@ function apiHandler(ctx, getConfig, mcp, refreshCatalog) {
         await editToolchestConfig(ctx, raw => ({ ...raw, scanRoots: cleaned }))
         refreshCatalog()
         return json({ ok: true, scanRoots: cleaned })
+      }
+      if (action === 'setBackupDir') {
+        const raw = String(url.searchParams.get('path') ?? '').trim()
+        // 留空 = 恢复默认（库目录旁的 Backups）。
+        if (raw !== '' && !/^[A-Za-z]:[\\/]/.test(raw) && !raw.startsWith('\\\\')) {
+          return json({ ok: false, error: '备份目录必须是绝对路径（如 E:\\Documents\\Deepseek_Harness\\Backups）' }, 400)
+        }
+        const next = raw.replace(/[\\/]+$/, '')
+        await editToolchestConfig(ctx, rawConfig => {
+          const copy = { ...rawConfig }
+          if (next === '') delete copy.backupDir
+          else copy.backupDir = next
+          return copy
+        })
+        await mkdir(backupDirOf(config), { recursive: true }).catch(() => {})
+        return json({ ok: true, backupDir: backupDirOf(config) })
       }
       if (action === 'search') {
         const q = String(url.searchParams.get('q') ?? '').trim().toLowerCase()
@@ -849,11 +895,23 @@ function apiHandler(ctx, getConfig, mcp, refreshCatalog) {
         const target = String(url.searchParams.get('path') ?? '').trim()
         if (target === '') return json({ ok: false, error: '缺少 path' }, 400)
         const deleteSource = url.searchParams.get('deleteSource') === 'true'
-        const result = await migrateLibrary(dataDir, target)
-        await editToolchestConfig(ctx, raw => ({ ...raw, dataDir: target }))
-        refreshCatalog()
-        if (deleteSource) await rm(dataDir, { recursive: true, force: true })
-        return json({ ok: true, deletedSource: deleteSource, ...result })
+        beginOp('migrate', `迁移库到 ${target}`, 3)
+        try {
+          tickOp('复制文件')
+          const result = await migrateLibrary(dataDir, target)
+          tickOp('改写配置')
+          await editToolchestConfig(ctx, raw => ({ ...raw, dataDir: target }))
+          refreshCatalog()
+          if (deleteSource) {
+            tickOp('删除旧目录')
+            await rm(dataDir, { recursive: true, force: true })
+          } else {
+            tickOp('旧目录保留')
+          }
+          return json({ ok: true, deletedSource: deleteSource, ...result })
+        } finally {
+          endOp()
+        }
       }
       return json({ error: 'unknown action' }, 400)
     } catch (error) {
@@ -1260,8 +1318,14 @@ function postHandler(getConfig, refreshCatalog) {
       const dataDir = dataDirOf(config)
       const action = String(new URL(req.url ?? '/', 'http://dsh.invalid').searchParams.get('action') ?? payload.action ?? '')
       if (action === 'backup') {
-        const result = await createBackup(config, { label: payload.label, paths: payload.paths })
-        return reply({ ok: true, ...result })
+        beginOp('backup', '备份库', 1)
+        try {
+          const result = await createBackup(config, { label: payload.label, paths: payload.paths })
+          tickOp(result.dir)
+          return reply({ ok: true, ...result })
+        } finally {
+          endOp()
+        }
       }
       if (action === 'backups') {
         return reply({ ok: true, backupDir: backupDirOf(config), backups: await listBackups(backupDirOf(config), 50) })
@@ -1293,23 +1357,30 @@ function postHandler(getConfig, refreshCatalog) {
       if (action === 'skillUpdateAll') {
         const store = await readStoreRaw(dataDir)
         const results = { updated: [], skipped: [], failed: [] }
-        for (const [name, entry] of Object.entries(store?.skills ?? {})) {
-          if (entry?.external === true) {
-            results.skipped.push({ name, reason: '插件自带' })
-            continue
+        const entries = Object.entries(store?.skills ?? {})
+        beginOp('update-all', `更新 ${entries.length} 个技能`, entries.length)
+        try {
+          for (const [name, entry] of entries) {
+            tickOp(name)
+            if (entry?.external === true) {
+              results.skipped.push({ name, reason: '插件自带' })
+              continue
+            }
+            const upstream = typeof entry?.sourceUrl === 'string' ? entry.sourceUrl : ''
+            if (upstream === '') {
+              results.skipped.push({ name, reason: '没有上游地址' })
+              continue
+            }
+            try {
+              const read = await readSkillSource(upstream, dataDir, name)
+              const written = await storeSkillText(dataDir, { ...read, source: entry.source ?? 'update' })
+              results.updated.push(written)
+            } catch (error) {
+              results.failed.push({ name, error: String(error) })
+            }
           }
-          const upstream = typeof entry?.sourceUrl === 'string' ? entry.sourceUrl : ''
-          if (upstream === '') {
-            results.skipped.push({ name, reason: '没有上游地址' })
-            continue
-          }
-          try {
-            const read = await readSkillSource(upstream, dataDir, name)
-            const written = await storeSkillText(dataDir, { ...read, source: entry.source ?? 'update' })
-            results.updated.push(written)
-          } catch (error) {
-            results.failed.push({ name, error: String(error) })
-          }
+        } finally {
+          endOp()
         }
         if (results.updated.length > 0) refreshCatalog()
         return reply({ ok: true, ...results })

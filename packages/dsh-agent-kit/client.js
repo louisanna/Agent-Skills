@@ -5,7 +5,7 @@
  * 设置收进抽屉。数据来自 host 的 /toolchest/api。
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-toolchest',
+  id: '@local/dsh-agent-kit',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -85,6 +85,29 @@ window.__ModuleLoader__.load({
         color: 'inherit', borderRadius: '8px', padding: '7px 8px', fontSize: '0.9em', fontFamily: 'inherit',
       },
       count: { color: 'var(--dsw-alias-label-secondary)', fontSize: '0.85em', whiteSpace: 'nowrap' },
+      // 可编辑/可添加的入口统一套一个看得见的方框（hairline 在浅色主题下几乎不可见）。
+      fieldBox: {
+        display: 'flex', gap: '6px', alignItems: 'center',
+        border: '1px solid rgba(127,127,127,0.45)', borderRadius: '8px',
+        padding: '3px 4px', background: 'var(--dsw-alias-bg-layer-1)',
+      },
+      fieldInput: {
+        flex: 1, minWidth: 0, border: 'none', background: 'transparent', color: 'inherit',
+        padding: '5px 6px', fontSize: '0.92em', fontFamily: 'inherit', outline: 'none',
+      },
+      progressCard: {
+        background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,0.06))',
+        borderRadius: '10px', padding: '8px 12px', marginBottom: '8px',
+        display: 'flex', flexDirection: 'column', gap: '6px',
+      },
+      progressTrack: {
+        height: '6px', borderRadius: '3px', overflow: 'hidden',
+        background: 'var(--dsw-alias-bg-layer-3, rgba(127,127,127,0.16))',
+      },
+      progressFill: {
+        height: '100%', borderRadius: '3px',
+        background: 'var(--dsw-alias-state-business-primary)', transition: 'width .2s ease',
+      },
       tabs: { display: 'flex', gap: '2px', padding: '0 16px', borderBottom: '1px solid var(--dsw-alias-hairline)', ...COLUMN },
       body: { flex: 1, overflow: 'auto', padding: '10px 16px 14px', ...COLUMN },
       cards: { display: 'flex', flexDirection: 'column', gap: '6px' },
@@ -201,34 +224,40 @@ window.__ModuleLoader__.load({
     function SkillForm({ create, busy }) {
       const [name, setName] = useState('')
       const [summary, setSummary] = useState('')
-      return h('div', { style: { ...S.card, marginBottom: '8px' } },
-        h('div', { style: S.row },
-          h('input', { style: S.input, placeholder: '技能名（小写字母/数字/连字符）', value: name, onChange: e => setName(e.target.value) }),
-          h('input', { style: S.input, placeholder: '一句话用途', value: summary, onChange: e => setSummary(e.target.value) }),
+      return h('div', { style: { ...S.panel, display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '8px' } },
+        h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '新建技能'),
+        h('div', { style: S.fieldBox },
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '技能名（小写字母/数字/连字符）', value: name, onChange: e => setName(e.target.value) }),
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '一句话用途', value: summary, onChange: e => setSummary(e.target.value) }),
           h('button', {
             style: S.btnPrimary, disabled: busy || name.trim() === '' || summary.trim() === '',
             onClick: () => { void create(name.trim(), summary.trim()); setName(''); setSummary('') },
-          }, '新建技能'),
+          }, '新建'),
         ),
+        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '新建后只有名字进目录，正文在库里；需要用时再载入。'),
       )
     }
 
     function SkillImport({ importSkill, adoptSkills, busy }) {
       const [source, setSource] = useState('')
-      return h('div', { style: { ...S.card, marginBottom: '8px' } },
-        h('div', { style: S.row },
+      return h('div', { style: { ...S.panel, display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '8px' } },
+        h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '导入 / 收编'),
+        h('div', { style: S.fieldBox },
           h('input', {
-            style: S.input, placeholder: '导入：目录 / SKILL.md / .zip / https 地址 / github:owner/repo', value: source,
+            style: S.fieldInput, 'data-toolchest-field': '1',
+            placeholder: '目录 / SKILL.md / .zip / https 地址 / github:owner/repo', value: source,
             onChange: e => setSource(e.target.value),
           }),
           h('button', {
-            style: S.btn, disabled: busy || source.trim() === '',
+            style: S.btnPrimary, disabled: busy || source.trim() === '',
             onClick: () => { void importSkill(source.trim()); setSource('') },
           }, '导入'),
+        ),
+        h('div', { style: S.row },
           h('button', { style: S.btn, disabled: busy, onClick: () => { void adoptSkills(false) } }, '收编 DSH 技能'),
           h('button', { style: S.btn, disabled: busy, onClick: () => { void adoptSkills(true) } }, '收编并删原目录'),
         ),
-        h('div', { style: S.path }, '收编：把 $DSH_HOME/skills 与 ~/.agents/skills 里已有的 skill 整目录搬进库（连同 references / scripts），之后统一由工具管家管理'),
+        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '导入支持本地目录、SKILL.md、.zip 与仓库地址；收编会把 $DSH_HOME/skills 与 ~/.agents/skills 里的 skill 整目录搬进库（含 references / scripts）。'),
       )
     }
 
@@ -256,11 +285,11 @@ window.__ModuleLoader__.load({
       const [name, setName] = useState('')
       const [command, setCommand] = useState('')
       const [args, setArgs] = useState('[]')
-      return h('div', { style: { ...S.card, marginBottom: '8px' } },
-        h('div', { style: S.row },
-          h('input', { style: S.input, placeholder: '服务名，如 filesystem', value: name, onChange: e => setName(e.target.value) }),
-          h('input', { style: S.input, placeholder: '命令，如 npx', value: command, onChange: e => setCommand(e.target.value) }),
-          h('input', { style: S.input, placeholder: '参数 JSON，如 ["-y","@modelcontextprotocol/server-filesystem","E:\\\\data"]', value: args, onChange: e => setArgs(e.target.value) }),
+      return h('div', { style: { ...S.panel, display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '8px' } },
+        h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '新增 MCP 服务'),
+        h('div', { style: S.fieldBox },
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '服务名，如 filesystem', value: name, onChange: e => setName(e.target.value) }),
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '命令，如 npx', value: command, onChange: e => setCommand(e.target.value) }),
           h('button', {
             style: S.btnPrimary, disabled: busy || name.trim() === '' || command.trim() === '',
             onClick: () => {
@@ -269,6 +298,10 @@ window.__ModuleLoader__.load({
             },
           }, '添加'),
         ),
+        h('div', { style: S.fieldBox },
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '参数 JSON，如 ["-y","@modelcontextprotocol/server-filesystem","E:\\data"]', value: args, onChange: e => setArgs(e.target.value) }),
+        ),
+        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, 'stdio 服务填命令 + 参数；登记后可在行内「测试」连接，再用 load 注入工具。'),
       )
     }
 
@@ -287,6 +320,21 @@ window.__ModuleLoader__.load({
       const [usage, setUsage] = useState(null)
       const [menuFor, setMenuFor] = useState(null)
       const [formOpen, setFormOpen] = useState(false)
+      const [op, setOp] = useState(null)
+
+      useEffect(() => {
+        if (!busy) { setOp(null); return }
+        let cancelled = false
+        const read = async () => {
+          try {
+            const next = await fetchJson(`${API}?action=progress`)
+            if (!cancelled) setOp(next)
+          } catch { /* 进度读不到就不显示 */ }
+        }
+        void read()
+        const timer = setInterval(() => { void read() }, 700)
+        return () => { cancelled = true; clearInterval(timer) }
+      }, [busy])
 
       useEffect(() => {
         if (menuFor === null) return
@@ -583,6 +631,19 @@ window.__ModuleLoader__.load({
         h('div', { style: S.body },
           note !== '' ? h('div', { style: { ...S.err, padding: '0 0 8px' } }, note) : null,
 
+          op !== null && op.active === true ? h('div', { style: S.progressCard },
+            h('div', { style: S.row },
+              h('span', { style: { fontWeight: 600, fontSize: '0.92em' } }, op.label || '处理中…'),
+              h('span', { style: { ...S.path, marginLeft: 'auto' } },
+                op.total > 0 ? `${op.done} / ${op.total}` : ''),
+              h('span', { style: S.badge }, `${Math.max(0, Math.round((Date.now() - op.startedAt) / 1000))}s`),
+            ),
+            h('div', { style: S.progressTrack },
+              h('div', { style: { ...S.progressFill, width: `${op.total > 0 ? Math.min(100, Math.round(op.done / op.total * 100)) : 30}%` } }),
+            ),
+            op.current ? h('div', { style: S.path }, op.current) : null,
+          ) : null,
+
           h('div', { style: S.actionBar },
             h('span', { style: S.actionText }, tab === 'toolchains'
               ? `${counts.toolchains} 个工具链；点「载入」复制激活命令`
@@ -747,70 +808,111 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** 设置抽屉里的一块：标题 + 可选提示 + 内容。 */
+    function PanelSection({ title, hint, children }) {
+      // 只有一个子元素时 React 传的是单个元素而不是数组，直接展开会抛错；
+      // 这里统一成数组，避免「设置抽屉白屏」。
+      const items = Array.isArray(children) ? children : children === undefined ? [] : [children]
+      return h('div', { style: { ...S.panel, display: 'flex', flexDirection: 'column', gap: '6px' } },
+        h('div', { style: { display: 'flex', alignItems: 'baseline', gap: '8px' } },
+          h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, title),
+          hint === undefined ? null : h('span', { style: { ...S.path, marginLeft: 'auto', maxWidth: '55%' } }, hint),
+        ),
+        ...items,
+      )
+    }
+
     function Settings({ data, act, busy, backup }) {
       const [root, setRoot] = useState('')
-      const [target, setTarget] = useState(data?.dataDir ?? '')
+      const [target, setTarget] = useState('')
       const [purge, setPurge] = useState(false)
       const [label, setLabel] = useState('')
+      const [backupPath, setBackupPath] = useState(data?.backupDir ?? '')
+      useEffect(() => { setBackupPath(data?.backupDir ?? '') }, [data?.backupDir])
       const roots = data?.scanRoots ?? []
       const backups = data?.backups ?? []
-      return h(React.Fragment, null,
-        h('div', { style: S.group }, `扫描根（${roots.length}）`),
-        roots.length === 0 ? h('div', { style: S.path }, '没有扫描根。') : roots.map(item => h('div', { key: item, style: S.row },
-          h('span', { style: { ...S.path, flex: 1 } }, item),
-          h('button', {
-            style: S.btn, disabled: busy,
-            onClick: () => act(`action=setRoots&paths=${encodeURIComponent(JSON.stringify(roots.filter(r => r !== item)))}`, '扫描根已保存'),
-          }, '移除'),
-        )),
-        h('div', { style: S.row },
-          h('input', { style: S.input, placeholder: '添加扫描根，如 E:\\Documents\\BuildAPP\\build', value: root, onChange: e => setRoot(e.target.value) }),
-          h('button', {
-            style: S.btn, disabled: busy || root.trim() === '',
-            onClick: () => { void act(`action=setRoots&paths=${encodeURIComponent(JSON.stringify([...roots, root.trim()]))}`, '扫描根已保存'); setRoot('') },
-          }, '添加'),
+      return h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+
+        h(PanelSection, { title: '库目录' },
+          h('div', { style: { ...S.path, wordBreak: 'break-all' } }, data?.dataDir ?? '—'),
+          h('div', { style: S.fieldBox },
+            h('input', { style: S.fieldInput, 'data-toolchest-field': '1', value: target, placeholder: '新的库目录绝对路径（必填）', onChange: e => setTarget(e.target.value) }),
+            h('button', {
+              style: S.btnPrimary, disabled: busy || target.trim() === '',
+              onClick: () => {
+                const tail = purge ? '\n\n⚠ 迁移成功后会删除旧目录。继续？' : '\n\n旧目录会保留。继续？'
+                if (!window.confirm(`把库复制到：\n${target}${tail}`)) return
+                void act(
+                  `action=migrate&path=${encodeURIComponent(target.trim())}&deleteSource=${purge}`,
+                  r => `已迁移：复制了 ${r.copiedSkills} 个 skill 目录${r.deletedSource ? '，旧目录已删除' : '，旧目录保留'}`,
+                )
+              },
+            }, '迁移'),
+          ),
+          h('label', { style: { ...S.path, display: 'flex', gap: '6px', alignItems: 'center', cursor: 'pointer' } },
+            h('input', { type: 'checkbox', checked: purge, onChange: e => setPurge(e.target.checked) }),
+            '迁移成功后删除旧目录（不可撤销）',
+          ),
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '迁移会复制 store.json / skills / toolchains.json / mcp.json 到新目录，再把配置指过去。'),
         ),
-        h('div', { style: S.group }, '库目录'),
-        h('div', { style: S.path }, data?.dataDir ?? '—'),
-        h('div', { style: S.row },
-          h('input', { style: S.input, value: target, onChange: e => setTarget(e.target.value) }),
-          h('button', {
-            style: S.btnPrimary, disabled: busy || target.trim() === '',
-            onClick: () => {
-              const tail = purge ? '\n\n⚠ 迁移成功后会删除旧目录。继续？' : '\n\n旧目录会保留。继续？'
-              if (!window.confirm(`把库复制到：\n${target}${tail}`)) return
-              void act(
-                `action=migrate&path=${encodeURIComponent(target.trim())}&deleteSource=${purge}`,
-                r => `已迁移：复制了 ${r.copiedSkills} 个 skill 目录${r.deletedSource ? '，旧目录已删除' : '，旧目录保留'}`,
-              )
-            },
-          }, '迁移到此处'),
+
+        h(PanelSection, { title: `扫描根 · ${roots.length}`, hint: '用于发现工具链' },
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '扫描这些目录，识别 Android NDK / SDK / Android Studio / JDK / CMake / Gradle / Ninja / Python 等工具链，并登记到库里。'),
+          roots.length === 0
+            ? h('div', { style: S.path }, '还没有扫描根。')
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+              ...roots.map(item => h('div', { key: item, style: S.row },
+                h('span', { style: { ...S.path, flex: 1, minWidth: 0, wordBreak: 'break-all' } }, item),
+                h('button', {
+                  style: S.iconBtn, title: '移除', disabled: busy,
+                  onClick: () => act(`action=setRoots&paths=${encodeURIComponent(JSON.stringify(roots.filter(r => r !== item)))}`, '扫描根已保存'),
+                }, '✕'),
+              )),
+            ),
+          h('div', { style: S.fieldBox },
+            h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '添加扫描根，如 E:\\Documents\\BuildAPP\\build', value: root, onChange: e => setRoot(e.target.value) }),
+            h('button', {
+              style: S.btnPrimary, disabled: busy || root.trim() === '',
+              onClick: () => { void act(`action=setRoots&paths=${encodeURIComponent(JSON.stringify([...roots, root.trim()]))}`, '扫描根已保存'); setRoot('') },
+            }, '添加'),
+          ),
         ),
-        h('label', { style: { ...S.path, display: 'flex', gap: '6px', alignItems: 'center', cursor: 'pointer' } },
-          h('input', { type: 'checkbox', checked: purge, onChange: e => setPurge(e.target.checked) }),
-          '迁移成功后删除旧目录（不可撤销）',
+
+        h(PanelSection, { title: `备份 · ${backups.length}` },
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, `当前目录：${data?.backupDir ?? '—'}`),
+          h('div', { style: S.fieldBox },
+            h('input', {
+              style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '备份目录绝对路径（留空恢复默认）', value: backupPath,
+              onChange: event => setBackupPath(event.target.value),
+            }),
+            h('button', {
+              style: S.btnPrimary, disabled: busy || backupPath.trim() === '',
+              onClick: () => void act(`action=setBackupDir&path=${encodeURIComponent(backupPath.trim())}`, '备份目录已保存'),
+            }, '保存目录'),
+          ),
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '会话里由 agent 指定的备份（技能、配置、库等）都落到这个目录；默认是库目录旁的 Backups，可随时改到别的盘。'),
+          h('div', { style: S.fieldBox },
+            h('input', {
+              style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '备份标签，如 before-migrate', value: label,
+              onChange: event => setLabel(event.target.value),
+            }),
+            h('button', { style: S.btnPrimary, disabled: busy, onClick: () => void backup(label.trim()) }, '备份'),
+          ),
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '备份 = 把库的元数据与 skills 复制到上面目录下的 <时间戳>-<标签>/；工具链目录较大，需要时用 paths / full 显式指定。'),
+          backups.length === 0
+            ? h('div', { style: S.path }, '还没有备份。')
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+              ...backups.slice(0, 8).map(item => h('div', { key: item.name, style: S.row },
+                h('span', { style: { ...S.path, flex: 1, minWidth: 0 } }, item.name),
+                item.createdAt ? h('span', { style: S.badge }, new Date(item.createdAt).toLocaleString()) : null,
+                h('span', { style: S.badge }, fmtBytes(item.bytes)),
+              )),
+            ),
         ),
-        h('div', { style: S.path }, '迁移 = 复制 store.json / skills / toolchains.json / mcp.json 到新目录，再把配置指过去；旧目录保留，确认无误后可自行删除。'),
-        h('div', { style: S.group }, `备份（${backups.length}）`),
-        h('div', { style: S.path }, `备份目录：${data?.backupDir ?? '—'}`),
-        h('div', { style: S.row },
-          h('input', {
-            style: S.input, placeholder: '备份标签，如 before-migrate', value: label,
-            onChange: event => setLabel(event.target.value),
-          }),
-          h('button', {
-            style: S.btnPrimary, disabled: busy,
-            onClick: () => void backup(label.trim()),
-          }, '备份整个库'),
+
+        h(PanelSection, { title: 'MCP 登记' },
+          h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '切到「MCP」页签，填名称 / 命令 / 参数 JSON 即可登记；登记后可在行内「测试」连接。'),
         ),
-        backups.length === 0
-          ? h('div', { style: S.path }, '还没有备份。')
-          : backups.slice(0, 6).map(item => h('div', { key: item.name, style: S.row },
-            h('span', { style: { ...S.path, flex: 1, minWidth: 0 } }, item.name),
-            h('span', { style: S.badge }, fmtBytes(item.bytes)),
-          )),
-        h('div', { style: S.group }, 'MCP 登记'),
-        h('div', { style: S.path }, '切到「MCP」页签，填名称 / 命令 / 参数 JSON 即可登记；登记后可在行内「测试」连接。'),
       )
     }
 
@@ -829,6 +931,14 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        // 输入框占位符统一成浅色：没输入时显示浅灰，一旦输入就是正常文字色。
+        ctx.effect(() => {
+          const el = document.createElement('style')
+          el.setAttribute('data-toolchest-field-style', '1')
+          el.textContent = '[data-toolchest-field]::placeholder{color:var(--dsw-alias-label-secondary,rgba(127,127,127,0.65));opacity:1}'
+          document.head.appendChild(el)
+          return () => el.remove()
+        }, 'toolchest: field placeholder styles')
         ctx.slots.inject('sidebar.panellist', () =>
           ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 5, label: () => '工具管家' }, ToolchestIcon))
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, () => h(Home)))

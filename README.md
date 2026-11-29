@@ -1,45 +1,69 @@
 # dsh-agent-kit
 
-自用的 DeepSeek Harness（DSH）插件包集合。当前包含两个包：
+自用的 DeepSeek Harness（DSH）插件包。**一个 bundle 同时携带两部分**：
 
-| 包 | 作用 |
+| 部分 | 作用 |
 |---|---|
-| [`packages/path-keeper-preset`](packages/path-keeper-preset) | 会话级 Agent Preset「目录纪律管家」：强制工具安装目录、会话临时目录、技能安装走工具管家、备份走统一备份目录 |
-| [`packages/dsh-toolchest`](packages/dsh-toolchest) | 工具管家插件：库目录管理（工具链 / Skill / MCP）、懒加载、上游更新、备份 |
+| **工具管家**（host 行 + client 半区） | 工具库管理：工具链 / Skill / MCP 的扫描、导入、懒加载、上游更新、统一备份 |
+| **「目录纪律管家」Agent Preset** | 会话级预设（`id: path-keeper`）：强制工具安装目录、临时目录、技能装进工具管家、备份进统一目录 |
 
-`skills/` 目录预留给以后要上传的技能（每个技能一个子目录，内含 `SKILL.md`）。
-`docs/` 目录放零散文档与扫描报告。
+```
+packages/dsh-agent-kit/
+├── package.json          # name: @local/dsh-agent-kit，dsh.bundle.patch + dsh.client
+├── cordis.patch.yml      # insert 两行：toolchest + preset-path-keeper
+├── index.js  client.js   # 工具管家 host / client
+├── lib/                  # 工具链扫描、MCP 运行时
+└── test/
+skills/                   # 预留给技能（每个技能一个子目录，内含 SKILL.md）
+docs/                     # 零散文档与一次性扫描报告
+```
+
+## 功能
+
+**工具管家**
+
+- 三页签：工具链 / Skills / MCP，卡表展示，行内「载入」+ `⋯` 菜单；
+- Skill 导入：本地目录、`SKILL.md`、`.zip`、https 地址、`github:owner/repo`；
+- 上游更新：记录 `sourceUrl` 后可「更新 / 全部更新」，失败逐条报错；
+- 统一备份：`<备份目录>/<时间戳>-<标签>/` + `manifest.json`，默认只备份元数据与 skills（工具链体积大，用 `paths` / `full` 显式指定）；
+- 设置抽屉：库目录迁移（可选删旧）、扫描根、备份目录可改、备份列表；
+- 长操作显示进度条（批量导入 / 全部更新 / 迁移 / 备份）。
+
+**目录纪律管家（path-keeper preset）**
+
+- 工具安装/更新落在工具管家库目录；临时文件写 `<cwd>/<会话名>_Temp/`；
+- 技能统一用工具管家导入/收编，不手写 `$DSH_HOME/skills`、`~/.agents/skills`；
+- 备份统一走工具管家统一备份目录；
+- 挂载：文件读写、`glob`/`grep`、`web_search`/`web_fetch`、持久 Shell、后台作业、上下文压缩、工具管家入口。
 
 ## 安装
 
-两个包都是 DSH bundle，按本地路径安装即可（需要 DSH 0.2.3+，profile 为 `web`）：
-
 ```powershell
-# 工具管家
-dsh plugin --profile web add "E:\path\to\dsh-agent-kit\packages\dsh-toolchest"
-# 目录纪律管家预设
-dsh plugin --profile web add "E:\path\to\dsh-agent-kit\packages\path-keeper-preset"
+dsh plugin --profile web add "E:\path\to\dsh-agent-kit\packages\dsh-agent-kit"
 ```
 
-不想用 CLI 的话，在 DSH「插件」页面用「添加插件 → 安装第三方插件」填写**目录绝对路径**也可以。
+或在 DSH「插件」页面 → 添加插件 → 填写该目录的**绝对路径**。
 
-工具管家的库目录、扫描根、备份目录都由 profile 的 `cordis.patch.yml` 覆盖配置：
+profile 里可覆盖配置：
 
 ```yaml
 - id: toolchest
-  name: '@local/dsh-toolchest'
+  name: '@local/dsh-agent-kit'
   config:
     dataDir: E:\Documents\Deepseek_Harness\Tools
+    backupDir: E:\Documents\Deepseek_Harness\Backups
     scanRoots:
       - E:\Documents\Deepseek\BuildAPP\build
-    backupDir: E:\Documents\Deepseek_Harness\Backups
+- id: agent-preset-registry
+  config:
+    selectedDefault: path-keeper
 ```
 
-## 已知环境要求
+## 环境要求
 
-- DSH `0.2.3-alpha.2` 及以上（0.2.2 也可运行，但部分工具行字段不同）；
-- 以 `link:` 方式安装本地插件时，插件目录下需要建 `node_modules/@deepseek-ai` 指向 DSH 安装目录的 `node_modules/@deepseek-ai`（Windows 用 `mklink /J`），否则插件 import 不到 `@deepseek-ai/*`；
-- 每次 DSH 升级后，这个 junction 需要重指到新的 `runtime-cache` 目录。
+- DSH `0.2.3-alpha.2` 及以上（0.2.2 也能跑，但个别工具行字段不同）；
+- 以 `link:` 方式装本地插件时，插件目录下需要 `node_modules/@deepseek-ai` 指向 DSH 安装目录的 `node_modules/@deepseek-ai`（Windows 用 `mklink /J`）；**每次 DSH 升级后要把这个 junction 重指到新的 `runtime-cache`**，否则插件会报 `Cannot find package '@deepseek-ai/dsh-tools'`；
+- 本地插件的 client 半区，`client.js` 里 `__ModuleLoader__.load({ id })` 的 id 必须与包名一致，否则插件页会报 `loaded without registering`。
 
 ## 许可
 

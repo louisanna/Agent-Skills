@@ -1,7 +1,8 @@
 {
-  "name": "@local/dsh-toolchest",
-  "version": "0.1.0",
+  "name": "@local/dsh-agent-kit",
+  "version": "0.3.0",
   "private": true,
+  "description": "工具管家（工具链 / Skill / MCP 库：懒加载、上游更新、统一备份）+ 目录纪律管家（会话级 Agent Preset）",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -12,6 +13,10 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "meta": {
+      "title": "工具管家 + 目录纪律管家",
+      "description": "工具库（工具链 / Skill / MCP）与会话级目录纪律预设合一的 bundle"
     },
     "client": {
       "platform": "web",
