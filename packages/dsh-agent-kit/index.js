@@ -274,7 +274,7 @@ function buildTool(ctx, getConfig, mcp, refreshCatalog) {
   return defineTool({
     name: 'toolchest',
     description:
-      '工具管家：列出/加载本机工具（skills、工具链、MCP）。skills 默认不在工具列表里，先 action=list 看清单，再 action=load 取正文；工具链用 action=load 生成激活命令；MCP 用 action=load 把服务工具注入当前会话、action=unload 撤掉；action=scan 扫描配置的根目录，action=add 登记单个目录，action=adopt 把 DSH 技能目录（$DSH_HOME/skills、~/.agents/skills）里已有的 skill 收编进库；action=backup 把库或指定路径备份到统一备份目录（可在工具管家设置里改）。',
+      '工具管家：列出/加载本机工具（skills、工具链、MCP）。库里的 skill 已注册进原生 skill 目录，直接用 skill 工具按名字加载；toolchest action=list 看完整清单（工具链 / MCP / 库路径），工具链用 action=load 生成激活命令；MCP 用 action=load 把服务工具注入当前会话、action=unload 撤掉；action=scan 扫描配置的根目录，action=add 登记单个目录，action=adopt 把 DSH 技能目录（$DSH_HOME/skills、~/.agents/skills）里已有的 skill 收编进库；action=backup 把库或指定路径备份到统一备份目录（可在工具管家设置里改）。',
     parameters: {
       action: { type: 'string', required: true, enum: ['status', 'list', 'scan', 'add', 'adopt', 'load', 'unload', 'backup'] },
       ids: { type: 'array', items: { type: 'string' }, description: '目标 id，如 skill:<名字>、toolchain:<id>' },
@@ -1476,7 +1476,7 @@ function readMcpConfigSync(dataDir) {
 function buildCatalogText({ dataDir, toolchains, skills, mcpNames }) {
   const lines = [
     '## 工具管家目录',
-    `本机已登记 ${toolchains.length} 个工具链、${skills.length} 个 skill、${mcpNames.length} 个 MCP 服务；它们默认不在当前工具列表里。`,
+    `本机已登记 ${toolchains.length} 个工具链、${skills.length} 个 skill、${mcpNames.length} 个 MCP 服务。`,
     '',
     '- `toolchest` action=list：看完整清单（每条一句话用途）；action=load ids:[…] 取内容或注入工具；action=unload 撤掉。',
     '- id 形式：`skill:<名字>`、`toolchain:<id>`、`mcp:<服务>`。',
@@ -1487,7 +1487,7 @@ function buildCatalogText({ dataDir, toolchains, skills, mcpNames }) {
     for (const item of toolchains) lines.push(`- \`${item.id}\` — ${item.version || '无版本'}（${item.root}）`)
   }
   if (skills.length > 0) {
-    lines.push('', `skills（${skills.length}）：${skills.map(skill => skill.id).join('、')}`)
+    lines.push('', `skills（${skills.length}）已挂进原生 skill 目录，直接用 skill 工具按名字加载：${skills.map(skill => skill.id).join('、')}`)
   }
   if (mcpNames.length > 0) lines.push('', `MCP：${mcpNames.join('、')}`)
   lines.push('', `库目录：${dataDir}`)
@@ -1508,6 +1508,8 @@ export function apply(ctx, config) {
   })
 
   let catalogText = ''
+  // 库内 skill 变化后通知原生 skill 注册表刷新目录（provider 在文件末尾注册）。
+  let invalidateSkillsProvider
   const refreshCatalog = () => {
     try {
       const current = dataDirOf(config)
@@ -1520,6 +1522,7 @@ export function apply(ctx, config) {
         skills,
         mcpNames: Object.entries(mcpConfig).filter(([, entry]) => entry?.enabled !== false).map(([name]) => name),
       })
+      invalidateSkillsProvider?.()
     } catch (error) {
       ctx.logger?.warn?.('toolchest: 目录提示生成失败 %s', String(error))
     }
@@ -1533,6 +1536,85 @@ export function apply(ctx, config) {
   refreshCatalog()
 
   ctx.effect(() => ctx.tools.register(buildTool(ctx, () => config, mcp, refreshCatalog)))
+
+  // 把库里的 skill 挂进宿主原生 skill 注册表：模型可以直接用 `skill` 工具按名字加载，
+  // 不必先 `toolchest load`。只在宿主提供 skills 服务时生效；不碰 dsh-mode-skills 的根目录。
+  ctx.inject(['skills'], scoped => {
+    const dispose = scoped.skills.registerProvider(control => {
+      invalidateSkillsProvider = control.invalidate
+      const readCandidate = async (dataDir, name, entry) => {
+        const file = join(skillDirOf(dataDir, name), 'SKILL.md')
+        let text
+        try {
+          text = await readFile(file, 'utf8')
+        } catch {
+          return undefined
+        }
+        const meta = frontmatterOf(text)
+        return {
+          displayName: typeof meta.name === 'string' && meta.name.trim() !== '' ? meta.name.trim() : name,
+          description: typeof meta.description === 'string' && meta.description.trim() !== ''
+            ? meta.description.trim()
+            : (typeof entry?.summary === 'string' ? entry.summary : name),
+          file,
+        }
+      }
+      return {
+        name: 'toolchest',
+        async list(options) {
+          const current = dataDirOf(config)
+          const store = await readStoreRaw(current).catch(() => undefined)
+          const candidates = []
+          for (const [name, entry] of Object.entries(store?.skills ?? {})) {
+            if (entry?.disabled === true) continue
+            options?.signal?.throwIfAborted?.()
+            const read = await readCandidate(current, name, entry)
+            if (read === undefined) continue
+            candidates.push({
+              name: read.displayName,
+              description: read.description.slice(0, 400),
+              invocation: { modelInvocable: true, userInvocable: true },
+              source: 'toolchest',
+              provider: 'toolchest',
+              rank: 250,
+              locator: { path: read.file },
+            })
+          }
+          return candidates
+        },
+        async get(candidate) {
+          const file = candidate?.locator?.path
+          if (typeof file !== 'string' || file === '') return undefined
+          let text
+          try {
+            text = await readFile(file, 'utf8')
+          } catch {
+            return undefined
+          }
+          const meta = frontmatterOf(text)
+          const body = text.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/, '')
+          return {
+            name: typeof meta.name === 'string' && meta.name.trim() !== '' ? meta.name.trim() : candidate.name,
+            description: typeof meta.description === 'string' && meta.description.trim() !== ''
+              ? meta.description.trim()
+              : candidate.description,
+            invocation: { modelInvocable: true, userInvocable: true },
+            source: 'toolchest',
+            provider: 'toolchest',
+            resourceBase: { kind: 'directory', path: dirname(file) },
+            path: file,
+            content: body,
+          }
+        },
+      }
+    }, 'toolchest: skills provider')
+    refreshCatalog()
+    return () => {
+      invalidateSkillsProvider = undefined
+      dispose()
+    }
+  })
+
   const webServer = ctx.get('webServer')
   if (webServer !== undefined) {
     ctx.effect(() => webServer.register({ kind: 'prefix', path: '/toolchest/api', resource: apiHandler(ctx, () => config, mcp, refreshCatalog) }))

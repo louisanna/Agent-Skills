@@ -225,16 +225,21 @@ window.__ModuleLoader__.load({
       const [name, setName] = useState('')
       const [summary, setSummary] = useState('')
       return h('div', { style: { ...S.panel, display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '8px' } },
-        h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '新建技能'),
+        h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '新建技能（从零写）'),
         h('div', { style: S.fieldBox },
-          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '技能名（小写字母/数字/连字符）', value: name, onChange: e => setName(e.target.value) }),
-          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '一句话用途', value: summary, onChange: e => setSummary(e.target.value) }),
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '技能名：小写字母 / 数字 / 连字符，如 my-skill', value: name, onChange: e => setName(e.target.value) }),
+        ),
+        h('div', { style: S.fieldBox },
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '一句话用途（会写进 SKILL.md 的 description）', value: summary, onChange: e => setSummary(e.target.value) }),
+        ),
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+          h('span', { style: { ...S.path, flex: 1, fontWeight: 400 } }, '建好后到该行 ⋯ → 编辑正文，填写 SKILL.md'),
           h('button', {
             style: S.btnPrimary, disabled: busy || name.trim() === '' || summary.trim() === '',
             onClick: () => { void create(name.trim(), summary.trim()); setName(''); setSummary('') },
           }, '新建'),
         ),
-        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '新建后只有名字进目录，正文在库里；需要用时再载入。'),
+        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, '它只建空壳（SKILL.md + 登记）；已有技能请用下面的「导入 / 收编」，两者等价于同一个库里的两种来源。'),
       )
     }
 
@@ -289,7 +294,15 @@ window.__ModuleLoader__.load({
         h('div', { style: { fontSize: '0.95em', fontWeight: 600 } }, '新增 MCP 服务'),
         h('div', { style: S.fieldBox },
           h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '服务名，如 filesystem', value: name, onChange: e => setName(e.target.value) }),
+        ),
+        h('div', { style: S.fieldBox },
           h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '命令，如 npx', value: command, onChange: e => setCommand(e.target.value) }),
+        ),
+        h('div', { style: S.fieldBox },
+          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '参数 JSON，如 ["-y","@modelcontextprotocol/server-filesystem","E:\\data"]', value: args, onChange: e => setArgs(e.target.value) }),
+        ),
+        h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+          h('span', { style: { ...S.path, flex: 1, fontWeight: 400 } }, 'stdio 走命令 + 参数；登记后行内「测试」连接'),
           h('button', {
             style: S.btnPrimary, disabled: busy || name.trim() === '' || command.trim() === '',
             onClick: () => {
@@ -298,10 +311,6 @@ window.__ModuleLoader__.load({
             },
           }, '添加'),
         ),
-        h('div', { style: S.fieldBox },
-          h('input', { style: S.fieldInput, 'data-toolchest-field': '1', placeholder: '参数 JSON，如 ["-y","@modelcontextprotocol/server-filesystem","E:\\data"]', value: args, onChange: e => setArgs(e.target.value) }),
-        ),
-        h('div', { style: { ...S.path, whiteSpace: 'normal' } }, 'stdio 服务填命令 + 参数；登记后可在行内「测试」连接，再用 load 注入工具。'),
       )
     }
 

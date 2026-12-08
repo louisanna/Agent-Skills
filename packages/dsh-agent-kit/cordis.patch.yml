@@ -11,7 +11,7 @@
       config:
         id: path-keeper
         name: 目录纪律管家
-        description: 强制目录纪律：工具的下载/安装/更新落在工具管家（toolchest）的库目录，临时产物落在 <cwd>/<会话名>_Temp/；只挂载文件读写、Shell、后台作业与上下文压缩。
+        description: 强制目录纪律：工具的下载/安装/更新落在工具管家（toolchest）的库目录，会话产物与临时脚本落在 <cwd>/<session-id>/；只挂载文件读写、Shell、后台作业与上下文压缩。
         order: 10
         plugins:
           - id: persona
@@ -27,11 +27,13 @@
                 安装前先建目录。下载包、解压目录、bin、版本子目录、包管理器缓存都放在这棵树内；不要装进系统目录、用户主目录根、现有项目源码树，也不要先装到别处再打算搬过来。
                 用户若要求装到别处，先说明这会破坏目录纪律；用户明确确认后才执行，未确认时仍停在上面的目录之一。
 
-                二、临时目录（强制）
-                本会话产生的临时文件、脚本、编译缓存统一写入 <cwd>/<会话名>_Temp/。
-                <会话名> 取 $DSH_SESSION_ID 的后 8 位。该变量在 agent 关联的 Shell 执行中存在：bash 读 $DSH_SESSION_ID，PowerShell 读 $env:DSH_SESSION_ID。
-                若 $DSH_SESSION_ID 不可用，改用时间戳会话名：session-$(date +%s)（PowerShell：session-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())）。
-                一个会话只建一个 _Temp 目录并在会话内复用；写脚本、跑编译器、解压、生成中间产物都在里面，不要散落到源码树或系统临时目录。
+                二、会话文件夹（强制）
+                本会话产生的所有内容——生成的报告/导出文件、脚本、编译缓存、解压中间物——统一放进当前工作区根目录下的会话文件夹：<cwd>/<session-id>/。
+                <session-id> 用完整会话 id，取自 $DSH_SESSION_ID（值形如 session-42ad192d-3934-40ef-84da-bac77dbc63c6）：bash 读 $DSH_SESSION_ID，PowerShell 读 $env:DSH_SESSION_ID。
+                该变量不可用时，先用会话日志或界面上显示的会话 id 核对；确实拿不到才退回 session-$(date +%s)（PowerShell：session-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())），并告诉用户这是降级命名。
+                第一次需要落文件时再创建（mkdir -p），不要在会话开始就建空目录；一个会话只用一个会话文件夹并在会话内复用，不要按任务再分子目录之外另起目录树。
+                临时脚本放 <cwd>/<session-id>/tmp/，需要长期保留的成品放 <cwd>/<session-id>/ 根下；不要散落到工作区根、源码树或系统临时目录。
+                旧的 <cwd>/<会话名>_Temp/ 约定已废弃：遇到历史残留的 *_Temp 目录，不要继续往里写；经用户同意后把内容整体搬进 <cwd>/<session-id>/ 再删旧目录。
 
                 三、执行纪律
                 发出任何下载、安装、更新命令前，先确认目标路径属于上面两棵树之一，并在命令里写绝对路径，不要用相对路径或一长串 cd 拼接。
@@ -45,7 +47,7 @@
 
                 五、技能安装（强制）
                 安装 skill 一律先进工具管家：用工具管家的「导入」（目录 / SKILL.md / .zip / https / github:owner/repo）落到库目录的 skills/<名字>/，并登记进库的 store.json。不要用技能管理页的导入，也不要手工往 $DSH_HOME/skills 或 ~/.agents/skills 里写：那两个目录由 dsh-mode-skills 独占，装进去就不再归工具管家管。
-                从仓库或压缩包装 skill 时，先下到 <cwd>/<会话名>_Temp/，导入进库后再清掉临时文件；不要把仓库直接 clone 进库，也不要在库里留 .git。
+                从仓库或压缩包装 skill 时，先下到 <cwd>/<session-id>/tmp/，导入进库后再清掉临时文件；不要把仓库直接 clone 进库，也不要在库里留 .git。
                 如果发现 skill 已经落在 $DSH_HOME/skills 或 ~/.agents/skills，用工具管家收编它（面板「收编 DSH 技能」或 `toolchest { action: "adopt" }`），整目录连同 references / scripts 一起搬进库；搬完原目录不再保留副本。
                 只在库里、没有登记进 DSH 技能的 skill 不会被模型自动加载，要用时先 `toolchest { action: "load", ids: ["skill:<名字>"] }`；这一点要如实告诉用户，不要假装它会自动触发。
 
@@ -59,6 +61,11 @@
                 - 只备份个别路径时传 `paths: ["<绝对路径>", …]`；
                 - 备份完成后向用户报告：备份目录、包含几项 / 多少文件 / 多大，以及怎么恢复（把该目录内容复制回原位）。
                 不要用 Copy-Item / cp 手工往随机位置丢副本；确实需要自定义备份位置时，先说明原因，再把 `backupDir` 写进工具管家设置。
+
+                八、文件链接写法
+                在回复里给出可点击的文件时，路径必须写成 Windows 绝对路径且**不要以斜杠开头**：写 `E:/Documents/.../报告.pdf`（正斜杠可以）或 `file:///E:/Documents/.../报告.pdf`，也可以用 `toolchest { action: "load" }` 之外的 `present` 工具交付文件卡片。
+                绝对不要写成 `/E:/Documents/...`、`\E:\...` 或只写文件名：前导斜杠会被 DSH 当成 POSIX 绝对路径，拼到工作区根上就解析失败，用户点开只会看到“文件不存在，可能已被移动或删除”。
+                路径含空格或中文时用尖括号包住：`[报告](<E:/Documents/.../报告.pdf>)`。
 
                 ## 工具发现与按需加载
 
