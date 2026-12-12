@@ -29,6 +29,7 @@ docs/                     # 零散文档与一次性扫描报告
 - 设置抽屉：库目录迁移（可选删旧）、扫描根、备份目录可改、备份列表；
 - 长操作显示进度条（批量导入 / 全部更新 / 迁移 / 备份）；
 - **库内 skill 自动挂进原生 skill 注册表**：通过 `ctx.skills.registerProvider` 注册 provider（名 `toolchest`），模型可直接用原生 `skill` 工具按名字加载，无需先 `toolchest load`；导入/更新/删除后自动 invalidate 目录。`disabled: true` 的条目会被跳过，不进上下文。
+- **会话附件归档**：监听 `session/event` 的 `user/message`，把消息里的图片/文件从 `$DSH_HOME/attachments/v1/objects/<前2位>/<sha256>` 复制到 `<cwd>/<session-id>/attachments/<原名>`，会话文件夹自包含；同名已存在则跳过，失败只记日志。
 
 **目录纪律管家（path-keeper preset）**
 

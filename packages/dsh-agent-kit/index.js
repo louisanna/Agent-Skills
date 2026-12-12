@@ -88,6 +88,26 @@ function safeBackupLabel(label) {
   return cleaned === '' ? 'backup' : cleaned
 }
 
+/** 由 mediaType 推一个扩展名，用于没有文件名的附件。 */
+function extensionOf(mediaType) {
+  const type = String(mediaType ?? '').toLowerCase()
+  if (type === 'image/png') return '.png'
+  if (type === 'image/jpeg' || type === 'image/jpg') return '.jpg'
+  if (type === 'image/webp') return '.webp'
+  if (type === 'image/gif') return '.gif'
+  if (type === 'application/pdf') return '.pdf'
+  if (type === 'text/plain') return '.txt'
+  if (type === 'text/markdown') return '.md'
+  if (type === 'application/json') return '.json'
+  return ''
+}
+
+/** 把附件名收敛成安全的单段文件名（去掉目录分隔与非法字符）。 */
+function safeFileName(name) {
+  const base = basename(String(name ?? '')).replace(/[<>:"|?*\u0000-\u001f]/g, '_').replace(/^\.+/, '').trim()
+  return base === '' ? 'attachment' : base.slice(0, 120)
+}
+
 /** 统计一个目录/文件里的文件数与字节数（不跟随符号链接）。 */
 async function sizeOfPath(target) {
   let files = 0
@@ -1536,6 +1556,41 @@ export function apply(ctx, config) {
   refreshCatalog()
 
   ctx.effect(() => ctx.tools.register(buildTool(ctx, () => config, mcp, refreshCatalog)))
+
+  // 会话附件归档：用户消息带附件（图片/文件）时，把内容寻址的对象复制一份到
+  // <cwd>/<session-id>/attachments/，让会话文件夹自包含，不依赖全局附件库。
+  ctx.effect(() => ctx.on('session/event', (session, event) => {
+    if (event?.type !== 'user/message') return
+    const items = event?.data?.content
+    if (!Array.isArray(items)) return
+    const attachments = items
+      .filter(item => item?.type === 'image' || item?.type === 'file')
+      .map(item => item.attachment)
+      .filter(attachment => typeof attachment?.attachmentId === 'string' && attachment.attachmentId !== '')
+    if (attachments.length === 0) return
+    const sessionId = typeof session?.id === 'string' ? session.id : session?.header?.id
+    const cwd = session?.header?.cwd
+    if (typeof sessionId !== 'string' || sessionId === '' || typeof cwd !== 'string' || cwd === '') return
+    const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
+    const target = join(cwd, sessionId, 'attachments')
+    void (async () => {
+      for (const attachment of attachments) {
+        const hex = String(attachment.attachmentId).replace(/^sha256:/, '').toLowerCase()
+        if (!/^[0-9a-f]{8,128}$/.test(hex)) continue
+        const source = join(dshHome, 'attachments', 'v1', 'objects', hex.slice(0, 2), hex)
+        if (!existsSync(source)) continue
+        const rawName = typeof attachment.name === 'string' && attachment.name.trim() !== ''
+          ? attachment.name.trim()
+          : `${hex.slice(0, 12)}${extensionOf(attachment.mediaType)}`
+        const name = safeFileName(rawName)
+        const destination = join(target, name)
+        if (existsSync(destination)) continue
+        await mkdir(target, { recursive: true })
+        await cp(source, destination)
+        ctx.logger?.debug?.('toolchest: 附件已归档 %s', destination)
+      }
+    })().catch(error => ctx.logger?.warn?.('toolchest: 附件归档失败 %s', String(error)))
+  }), 'toolchest: session attachment archive')
 
   // 把库里的 skill 挂进宿主原生 skill 注册表：模型可以直接用 `skill` 工具按名字加载，
   // 不必先 `toolchest load`。只在宿主提供 skills 服务时生效；不碰 dsh-mode-skills 的根目录。

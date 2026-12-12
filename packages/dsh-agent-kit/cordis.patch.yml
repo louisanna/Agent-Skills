@@ -33,6 +33,7 @@
                 该变量不可用时，先用会话日志或界面上显示的会话 id 核对；确实拿不到才退回 session-$(date +%s)（PowerShell：session-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())），并告诉用户这是降级命名。
                 第一次需要落文件时再创建（mkdir -p），不要在会话开始就建空目录；一个会话只用一个会话文件夹并在会话内复用，不要按任务再分子目录之外另起目录树。
                 临时脚本放 <cwd>/<session-id>/tmp/，需要长期保留的成品放 <cwd>/<session-id>/ 根下；不要散落到工作区根、源码树或系统临时目录。
+                用户提交的附件（图片、文件）由工具管家自动复制到 <cwd>/<session-id>/attachments/；引用附件时用这个副本路径，不要指向 $DSH_HOME/attachments 下的内容寻址对象。
                 旧的 <cwd>/<会话名>_Temp/ 约定已废弃：遇到历史残留的 *_Temp 目录，不要继续往里写；经用户同意后把内容整体搬进 <cwd>/<session-id>/ 再删旧目录。
 
                 三、执行纪律
