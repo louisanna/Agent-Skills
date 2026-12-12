@@ -271,8 +271,9 @@ function sessionTempDir(ctx, exec) {
   const cwd = session === undefined ? undefined : ctx.get('workingDirectory')?.get?.(session)
   if (typeof cwd !== 'string' || cwd === '') return undefined
   const id = String(session?.id ?? '')
-  const name = id.length >= 8 ? id.slice(-8) : `session-${Math.floor(Date.now() / 1000)}`
-  return join(cwd, `${name}_Temp`)
+  // 会话临时目录统一走 <cwd>/<session-id>/tmp/（与 AGENTS.md 的会话文件夹规则一致）。
+  const name = id === '' ? `session-${Math.floor(Date.now() / 1000)}` : id
+  return join(cwd, name, 'tmp')
 }
 
 /** 把工具链渲染成 PowerShell 激活片段。 */
