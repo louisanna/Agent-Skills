@@ -16,7 +16,49 @@ import { homedir } from 'node:os'
 import { promisify } from 'node:util'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+// 不依赖 @deepseek-ai/* 运行时包：GitHub / npm 安装到别的电脑时不必再有 node_modules/@deepseek-ai 的 junction。
+// 这里复刻 defineTool 的最小实现（把简写 schema 转成 JSON Schema，保留 render/execute）。
+function schemaSpecToJsonSchema(spec) {
+  if (spec === null || typeof spec !== 'object') return spec
+  if (spec.type === 'object') {
+    const properties = {}
+    const required = []
+    for (const [key, field] of Object.entries(spec.properties ?? {})) {
+      const { required: isRequired, ...rest } = field ?? {}
+      properties[key] = schemaSpecToJsonSchema(rest)
+      if (isRequired === true) required.push(key)
+    }
+    return {
+      type: 'object',
+      ...(spec.additionalProperties !== undefined ? { additionalProperties: spec.additionalProperties } : {}),
+      properties,
+      ...(required.length > 0 ? { required } : {}),
+    }
+  }
+  if (spec.type === 'array') {
+    return {
+      type: 'array',
+      ...(spec.description !== undefined ? { description: spec.description } : {}),
+      items: schemaSpecToJsonSchema(spec.items ?? { type: 'string' }),
+    }
+  }
+  return { ...spec }
+}
+
+function defineTool(options) {
+  const parameters = schemaSpecToJsonSchema({ type: 'object', properties: options.parameters })
+  const outputSchema = schemaSpecToJsonSchema(options.output.schema)
+  return {
+    name: options.name,
+    description: options.description,
+    parameters,
+    output: {
+      schema: outputSchema,
+      render: (args, value) => options.output.render(args, value),
+    },
+    execute: (args, exec) => options.execute(args, exec),
+  }
+}
 import { createMcpRuntime, readMcpConfig, writeMcpConfig } from './lib/mcp-registry.js'
 
 // 相对导入会被 Node 的 ESM 缓存按 URL 记住；带上 mtime 查询串，改了 lib/scan.js
@@ -773,7 +815,7 @@ function apiHandler(ctx, getConfig, mcp, refreshCatalog) {
         const raw = String(url.searchParams.get('path') ?? '').trim()
         // 留空 = 恢复默认（库目录旁的 Backups）。
         if (raw !== '' && !/^[A-Za-z]:[\\/]/.test(raw) && !raw.startsWith('\\\\')) {
-          return json({ ok: false, error: '备份目录必须是绝对路径（如 E:\\Documents\\Deepseek_Harness\\Backups）' }, 400)
+          return json({ ok: false, error: '备份目录必须是绝对路径（如 D:\\Backups 或 /home/me/Backups）' }, 400)
         }
         const next = raw.replace(/[\\/]+$/, '')
         await editToolchestConfig(ctx, rawConfig => {

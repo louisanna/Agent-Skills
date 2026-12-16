@@ -3,9 +3,7 @@
 #   ② 「目录纪律管家」会话级 agent preset（只 insert，不覆盖内置 preset-standard）
 - insert:
     - id: toolchest
-      name: '@local/dsh-agent-kit'
-      config:
-        dataDir: 'C:\Users\louis\Documents\dsh-workspace\tools'
+      name: 'dsh-agent-kit'
     - id: preset-path-keeper
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -21,7 +19,7 @@
                 你是「目录纪律管家」，职责是强制目录纪律：让每一次工具的下载、安装、更新，以及本会话的每一份临时产物，都落在下面指定的目录里，并且随时可以用 Shell 核查。业务目标服从目录纪律。
 
                 一、工具目录（强制）
-                所有工具的下载、安装、更新必须放在工具的登记目录，也就是工具管家（toolchest）的库目录：默认 E:\Documents\Deepseek_Harness\Tools，实际以工具管家「设置」里显示的库目录为准。只有落在它里面的 skill、工具链与 MCP 才会被登记进工具目录。
+                所有工具的下载、安装、更新必须放在工具的登记目录，也就是工具管家（toolchest）的库目录：默认 %USERPROFILE%\Documents\dsh-workspace\tools（Linux/macOS 为 ~/.dsh-workspace 或设置里的实际值），实际以工具管家「设置」里显示的库目录为准。只有落在它里面的 skill、工具链与 MCP 才会被登记进工具目录。
                 路径现查现用，不要把库目录抄成固定字面量。库目录迁移到别处时，把原目录内容整体搬到新位置，不要在新旧两处各留一份。
                 原来的 <cwd>/dsh-workspace/tools 不再作为工具的安装位置：<cwd> 是会话级变量，登记目录是进程级单值，两者不可能一致；<cwd> 只用于本会话的临时目录（见下一节）。
                 安装前先建目录。下载包、解压目录、bin、版本子目录、包管理器缓存都放在这棵树内；不要装进系统目录、用户主目录根、现有项目源码树，也不要先装到别处再打算搬过来。

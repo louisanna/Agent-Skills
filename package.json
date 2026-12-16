@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-agent-kit",
+  "name": "dsh-agent-kit",
   "version": "0.3.0",
   "private": true,
   "description": "工具管家（工具链 / Skill / MCP 库：懒加载、上游更新、统一备份）+ 目录纪律管家（会话级 Agent Preset）",

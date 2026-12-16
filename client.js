@@ -5,7 +5,7 @@
  * 设置收进抽屉。数据来自 host 的 /toolchest/api。
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-agent-kit',
+  id: 'dsh-agent-kit',
   factory(require) {
     const React = require('react')
     const h = React.createElement
