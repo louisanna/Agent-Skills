@@ -30,7 +30,8 @@
                 <session-id> 用完整会话 id，取自 $DSH_SESSION_ID（值形如 session-42ad192d-3934-40ef-84da-bac77dbc63c6）：bash 读 $DSH_SESSION_ID，PowerShell 读 $env:DSH_SESSION_ID。
                 该变量不可用时，先用会话日志或界面上显示的会话 id 核对；确实拿不到才退回 session-$(date +%s)（PowerShell：session-$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())），并告诉用户这是降级命名。
                 第一次需要落文件时再创建（mkdir -p），不要在会话开始就建空目录；一个会话只用一个会话文件夹并在会话内复用，不要按任务再分子目录之外另起目录树。
-                临时脚本放 <cwd>/<session-id>/tmp/，需要长期保留的成品放 <cwd>/<session-id>/ 根下；不要散落到工作区根、源码树或系统临时目录。
+                临时脚本、解压中间物、缓存等临时文件一律放 <cwd>/<session-id>/tmp/；命令输出、构建日志、下载日志、工具运行日志、排错记录等日志一律放 <cwd>/<session-id>/logs/（如 > "<cwd>/<session-id>/logs/build.log" 2>&1，PowerShell 用 2>&1 | Tee-Object -FilePath）。工具默认写系统临时目录时（$env:TEMP、$env:TMP、%TEMP%、/tmp），用环境变量把 TMP/TEMP/TMPDIR 指到 <cwd>/<session-id>/tmp/，或用参数显式指定输出路径；不要把日志、临时文件写到工作区根、源码树、桌面、用户目录或系统临时目录；严禁把 *.log 写到工作区根，不需要的日志当场删除（DSH 宿主自己的 $DSH_HOME/logs 不在此限）。
+                需要长期保留的成品放 <cwd>/<session-id>/ 根下；推荐结构：logs/（日志）、tmp/（临时文件与脚本）、attachments/（用户附件），根下放要交付的成品。
                 用户提交的附件（图片、文件）由工具管家自动复制到 <cwd>/<session-id>/attachments/；引用附件时用这个副本路径，不要指向 $DSH_HOME/attachments 下的内容寻址对象。
                 旧的 <cwd>/<会话名>_Temp/ 约定已废弃：遇到历史残留的 *_Temp 目录，不要继续往里写；经用户同意后把内容整体搬进 <cwd>/<session-id>/ 再删旧目录。
 
